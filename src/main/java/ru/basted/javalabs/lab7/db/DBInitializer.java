@@ -48,5 +48,6 @@ public final class DBInitializer {
     private static void createAndExecuteStatement(Connection connection, String toBeExecute) throws SQLException {
         Statement statement = connection.createStatement();
         statement.execute(toBeExecute);
+        statement.close();
     }
 }

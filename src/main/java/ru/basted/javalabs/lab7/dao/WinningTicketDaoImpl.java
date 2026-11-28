@@ -20,7 +20,7 @@ public class WinningTicketDaoImpl implements WinningTicketDao {
 
         try (Connection connection = DBConnector.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(query);
-             ResultSet resultSet = preparedStatement.executeQuery(query)) {
+             ResultSet resultSet = preparedStatement.executeQuery()) {
             while (resultSet.next()) {
                 WinningTicket winningTicket = new WinningTicket(
                         resultSet.getInt(DBSchema.DRAW_NUMBER),
@@ -42,18 +42,21 @@ public class WinningTicketDaoImpl implements WinningTicketDao {
             throw new IllegalArgumentException("Номер тиражей начинается с 1");
         }
 
-        String query = "SELECT * FROM %s WHERE %s = %d".formatted(DBSchema.TABLE_NAME, DBSchema.DRAW_NUMBER, drawNumber);
+        String query = "SELECT * FROM %s WHERE %s = ?".formatted(DBSchema.TABLE_NAME, DBSchema.DRAW_NUMBER);
 
         try (Connection connection = DBConnector.getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(query);
-             ResultSet resultSet = preparedStatement.executeQuery(query)) {
-            if (resultSet.next()) {
-                return new WinningTicket(
-                        resultSet.getInt(DBSchema.DRAW_NUMBER),
-                        resultSet.getInt(DBSchema.TICKET_NUMBER),
-                        resultSet.getInt(DBSchema.PRIZE_AMOUNT),
-                        resultSet.getObject(DBSchema.DRAW_DATE, LocalDateTime.class)
-                );
+             PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setInt(1, drawNumber);
+
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                if (resultSet.next()) {
+                    return new WinningTicket(
+                            resultSet.getInt(DBSchema.DRAW_NUMBER),
+                            resultSet.getInt(DBSchema.TICKET_NUMBER),
+                            resultSet.getInt(DBSchema.PRIZE_AMOUNT),
+                            resultSet.getObject(DBSchema.DRAW_DATE, LocalDateTime.class)
+                    );
+                }
             }
         }
 
