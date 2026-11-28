@@ -1,0 +1,7 @@
+plugins {
+    id 'application'
+}
+
+application {
+    mainClass = 'ru.basted.javalabs.lab3.Main'
+}

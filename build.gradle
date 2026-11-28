@@ -1,99 +1,38 @@
-plugins {
-    id 'java'
-    id 'war'
-}
+subprojects {
+    group = 'ru.basted'
+    version = '1.0-SNAPSHOT'
 
-group = 'ru.basted'
-version = '1.0-SNAPSHOT'
+    apply plugin: 'java'
 
-repositories {
-    mavenCentral()
-}
-
-// Отдельные наборы библиотек для каждого WAR
-configurations {
-    webLibs
-    lab6Runtime.extendsFrom(webLibs)
-    lab7Runtime.extendsFrom(webLibs)
-    implementation.extendsFrom(webLibs, lab7Runtime)
-}
-
-dependencies {
-    // JSTL (упаковываются внутрь обоих WAR -> WEB-INF/lib)
-    webLibs 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0'
-    webLibs 'org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1'
-
-    // Драйвер БД (нужен только lab7; пул соединений реализован на API JDBC)
-    lab7Runtime files('lib/mysql-connector-j-26.7.0.jar')
-
-    // Предоставляется самим Tomcat 10 (НЕ упаковываются в WAR)
-    providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
-    providedCompile 'jakarta.servlet.jsp:jakarta.servlet.jsp-api:3.1.0'
-    providedCompile 'jakarta.el:jakarta.el-api:5.0.0'
-
-    // Тесты
-    testImplementation platform('org.junit:junit-bom:6.0.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-test {
-    useJUnitPlatform()
-}
-
-// Описание содержимого WAR для каждой лабораторной работы
-def labWars = [
-        lab6: [
-                archiveName: 'lab6.war',
-                packagePath: 'ru/basted/javalabs/lab6',
-                webIncludes: ['WEB-INF/array.jsp', 'css/array-styles.css'],
-                resourceIncludes: []
-        ],
-        lab7: [
-                archiveName: 'lab7.war',
-                packagePath: 'ru/basted/javalabs/lab7',
-                webIncludes: ['META-INF/context.xml', 'WEB-INF/web.xml', 'WEB-INF/lottery.jsp', 'css/lottery-styles.css'],
-                resourceIncludes: ['ru/basted/javalabs/lab5/database.properties']
-        ]
-]
-
-labWars.each { lab, cfg ->
-    def taskSuffix = lab.capitalize()
-
-    // Готовим отдельную webapp-директорию только с файлами нужной лабы
-    def prepareWebapp = tasks.register("prepare${taskSuffix}Webapp", Sync) {
-        from('src/main/webapp') {
-            include cfg.webIncludes
-        }
-        into layout.buildDirectory.dir("webapp/${lab}")
+    repositories {
+        mavenCentral()
     }
 
-    tasks.register("war${taskSuffix}", War) {
-        group = 'build'
-        description = "Собирает WAR-архив для ${lab}"
-
-        dependsOn prepareWebapp
-
-        archiveFileName = cfg.archiveName
-        destinationDirectory = layout.buildDirectory.dir('libs')
-
-        webAppDirectory = layout.buildDirectory.dir("webapp/${lab}")
-
-        // Только классы и ресурсы этой лабораторной работы
-        from(sourceSets.main.output) {
-            include cfg.packagePath + '/**'
-            include cfg.resourceIncludes
-            into 'WEB-INF/classes'
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
         }
+    }
 
-        // Библиотеки, которые должны оказаться в WEB-INF/lib.
-        // providedRuntime (servlet/jsp/el API) исключаем — их даёт Tomcat.
-        classpath = configurations["${lab}Runtime"] - configurations.providedRuntime
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
     }
 }
 
-// Задача war по умолчанию собирает оба архива
-tasks.named('war', War) {
-    enabled = false
-    dependsOn tasks.named('warLab6'), tasks.named('warLab7')
+tasks.register('war') {
+    group = 'build'
+    description = 'Собирает WAR-архивы веб-лабораторных (lab6 и lab7).'
+    dependsOn ':lab6:war', ':lab7:war'
+}
+
+tasks.register('warLab6') {
+    group = 'build'
+    description = 'Собирает WAR-архив lab6.'
+    dependsOn ':lab6:war'
+}
+
+tasks.register('warLab7') {
+    group = 'build'
+    description = 'Собирает WAR-архив lab7.'
+    dependsOn ':lab7:war'
 }

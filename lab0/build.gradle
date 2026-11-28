@@ -1,0 +1,27 @@
+plugins {
+    id 'application'
+}
+
+application {
+    mainClass = 'ru.basted.javalabs.lab0.FirstPart'
+}
+
+tasks.register('secondPartStartScripts', CreateStartScripts) {
+    mainClass = 'ru.basted.javalabs.lab0.SecondPart'
+    applicationName = 'lab0-second-part'
+    outputDir = layout.buildDirectory.dir('second-part-scripts').get().asFile
+    classpath = files(tasks.named('jar'))
+}
+
+distributions {
+    main {
+        contents {
+            from(tasks.named('secondPartStartScripts')) {
+                into 'bin'
+                filePermissions {
+                    unix('rwxr-xr-x')
+                }
+            }
+        }
+    }
+}

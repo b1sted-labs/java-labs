@@ -1,0 +1,27 @@
+plugins {
+    id 'application'
+}
+
+application {
+    mainClass = 'ru.basted.javalabs.lab4.server.ScheduleServer'
+}
+
+tasks.register('clientStartScripts', CreateStartScripts) {
+    mainClass = 'ru.basted.javalabs.lab4.client.ServerClient'
+    applicationName = 'lab4-client'
+    outputDir = layout.buildDirectory.dir('client-scripts').get().asFile
+    classpath = files(tasks.named('jar'))
+}
+
+distributions {
+    main {
+        contents {
+            from(tasks.named('clientStartScripts')) {
+                into 'bin'
+                filePermissions {
+                    unix('rwxr-xr-x')
+                }
+            }
+        }
+    }
+}
