@@ -1,0 +1,17 @@
+plugins {
+    id 'war'
+}
+
+dependencies {
+    implementation 'jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0'
+    implementation 'org.glassfish.web:jakarta.servlet.jsp.jstl:3.0.1'
+    implementation files('../lib/mysql-connector-j-26.7.0.jar')
+
+    providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+    providedCompile 'jakarta.servlet.jsp:jakarta.servlet.jsp-api:3.1.0'
+    providedCompile 'jakarta.el:jakarta.el-api:5.0.0'
+}
+
+war {
+    archiveFileName = 'lab7.war'
+}
